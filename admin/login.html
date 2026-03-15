@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - CricFast Live</title>
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .login-subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-bottom: 1.5rem;
+        }
+        .firebase-note {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 1.25rem;
+            opacity: 0.7;
+        }
+        .firebase-note i { color: #FFA000; }
+        .btn-loading {
+            opacity: 0.7;
+            cursor: not-allowed !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="sidebar-header" style="justify-content: center; padding: 0 0 1.5rem 0; flex-direction: column; gap: 0.5rem;">
+                <div class="logo-icon" style="width:48px;height:48px;font-size:1.1rem">CF</div>
+                <h2 style="margin: 0;">CricFast Admin</h2>
+            </div>
+            <p class="login-subtitle">Sign in with your Firebase account</p>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" class="form-control" placeholder="admin@example.com" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn" id="loginBtn">
+                    <i class="fa-solid fa-right-to-bracket"></i> Login to Dashboard
+                </button>
+            </form>
+            <div id="loginError"
+                style="color: var(--accent); text-align: center; margin-top: 1rem; font-size: 0.875rem; display: none; background: rgba(239,68,68,0.1); padding: 0.75rem; border-radius: 0.5rem;">
+            </div>
+            <p class="firebase-note">
+                <i class="fa-solid fa-fire"></i> Authenticated via Firebase Auth
+            </p>
+        </div>
+    </div>
+
+    <script src="js/firebase-config.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged }
+            from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // If already logged in, go to dashboard
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                window.location.href = 'index.html';
+            }
+        });
+
+        const form = document.getElementById('loginForm');
+        const errorDiv = document.getElementById('loginError');
+        const btn = document.getElementById('loginBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            btn.disabled = true;
+            btn.classList.add('btn-loading');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing in…';
+            errorDiv.style.display = 'none';
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                window.location.href = 'index.html';
+            } catch (err) {
+                let msg = 'Login failed. Please check your credentials.';
+                if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password'
+                    || err.code === 'auth/invalid-credential') {
+                    msg = 'Invalid email or password.';
+                } else if (err.code === 'auth/too-many-requests') {
+                    msg = 'Too many attempts. Please try again later.';
+                } else if (err.code === 'auth/network-request-failed') {
+                    msg = 'Network error. Check your connection.';
+                }
+                errorDiv.textContent = msg;
+                errorDiv.style.display = 'block';
+                btn.disabled = false;
+                btn.classList.remove('btn-loading');
+                btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Login to Dashboard';
+            }
+        });
+    </script>
+</body>
+
+</html>
